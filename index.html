@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2027, nice and slow — Jayavarshini's Planner</title>
+    <meta name="description" content="A cozy planner for a slow 2027.">
+    <meta name="robots" content="noindex, nofollow">
+    <!-- Installable app -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#FAF6F0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="2027 Planner">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" href="/icons/icon-192.png">
+    <!-- Google Fonts: Inter & Fraunces (for cozy editorial headings) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" crossorigin>
+    
+    <style>
+        body {
+            background-color: #FAF6F0;
+            color: #2E2A27;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FAF6F0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #DFD8EB;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #C4B7DA;
+        }
+        /* Soft card shadow */
+        .cozy-card {
+            background: #FFFDF9;
+            border: 1px solid rgba(46, 42, 39, 0.06);
+            box-shadow: 0 8px 24px -10px rgba(46, 42, 39, 0.06), 0 2px 6px -2px rgba(46, 42, 39, 0.03);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .cozy-card:hover {
+            box-shadow: 0 12px 28px -10px rgba(46, 42, 39, 0.09), 0 4px 10px -2px rgba(46, 42, 39, 0.04);
+        }
+        /* Water glass animation */
+        .water-level {
+            transition: height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), y 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        /* Flower bloom animation */
+        .flower-item {
+            transform-origin: bottom center;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.5s ease;
+        }
+        .flower-hidden {
+            transform: scale(0) translateY(10px);
+            opacity: 0;
+        }
+        .flower-bloomed {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+        /* Breathing circle */
+        .breathe-circle {
+            transition: transform 4s ease-in-out, opacity 4s ease-in-out;
+        }
+        /* Smooth view fade */
+        .view-fade {
+            animation: fadeIn 0.3s ease forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Twinkle stars */
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.35; }
+            50% { opacity: 1; }
+        }
+        .star-twinkle {
+            animation: twinkle 3s ease-in-out infinite;
+        }
+        .star-twinkle-delay {
+            animation: twinkle 4.2s ease-in-out infinite 1.2s;
+        }
+        /* Sleep dial cursor */
+        .moon-handle {
+            cursor: grab;
+            touch-action: none;
+        }
+        .moon-handle:active {
+            cursor: grabbing;
+        }
+    </style>
+    <!-- Tailwind CSS, prebuilt -->
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-parchment/90 backdrop-blur-md border-b border-charcoal/5">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-lavender-300 via-rose-200 to-sage-200 flex items-center justify-center shadow-sm text-charcoal font-serif font-semibold text-sm">27</span>
+                <div>
+                    <h1 class="font-serif text-base sm:text-lg leading-tight text-charcoal font-medium">2027, nice and slow</h1>
+                    <p class="text-[11px] text-warmgray hidden sm:block">2026 can rest now.</p>
+                </div>
+            </div>
+
+            <!-- View Switcher Tabs -->
+            <nav class="flex items-center bg-cream p-1 rounded-full border border-charcoal/10 shadow-sm">
+                <button id="tab-today" onclick="switchTab('today')" class="px-4 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all bg-charcoal text-cream shadow-sm">
+                    Today
+                </button>
+                <button id="tab-overview" onclick="switchTab('overview')" class="px-4 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-warmgray hover:text-charcoal">
+                    2027 Overview
+                </button>
+            </nav>
+
+            <!-- Quick XP pill (desktop) -->
+            <div class="hidden md:flex items-center gap-2 bg-sage-50 border border-sage-200/70 px-3 py-1.5 rounded-full">
+                <span class="text-xs font-medium text-sage-600" id="nav-xp">0 XP</span>
+                <span class="text-sage-400">•</span>
+                <span class="text-xs font-medium text-charcoal" id="nav-level">Lv. 1</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+        <!-- ==================== VIEW 1: TODAY ==================== -->
+        <section id="view-today" class="space-y-8 view-fade">
+
+            <!-- 1. Home Header & Dusk Garden -->
+            <div class="rounded-3xl overflow-hidden shadow-lg border border-charcoal/10 relative">
+                <!-- Illustrated SVG Dusk Sky -->
+                <div class="relative w-full h-56 sm:h-64 bg-gradient-to-b from-[#2E2A4A] via-[#6D5A82] via-60% to-[#DDA78E]">
+                    <svg class="absolute inset-0 w-full h-full" preserveAspectRatio="none" viewBox="0 0 1200 320" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Stars -->
+                        <g fill="#FFF7E4">
+                            <circle class="star-twinkle" cx="120" cy="48" r="2"/>
+                            <circle class="star-twinkle-delay" cx="240" cy="82" r="1.5"/>
+                            <circle class="star-twinkle" cx="380" cy="36" r="2.2"/>
+                            <circle class="star-twinkle-delay" cx="540" cy="68" r="1.5"/>
+                            <circle class="star-twinkle" cx="720" cy="42" r="2"/>
+                            <circle class="star-twinkle-delay" cx="890" cy="76" r="1.8"/>
+                            <circle class="star-twinkle" cx="1040" cy="34" r="2.2"/>
+                            <circle class="star-twinkle-delay" cx="1120" cy="90" r="1.5"/>
+                            <circle class="star-twinkle" cx="620" cy="24" r="1.4"/>
+                            <circle class="star-twinkle-delay" cx="460" cy="110" r="1.2"/>
+                        </g>
+                        <!-- Crescent Moon -->
+                        <g transform="translate(960, 52)">
+                            <circle cx="0" cy="0" r="26" fill="#FDF3D7" opacity="0.2"/>
+                            <path d="M8 -18 A20 20 0 1 0 18 12 A16 16 0 1 1 8 -18 Z" fill="#FFF6DC"/>
+                        </g>
+                        <!-- Soft Clouds -->
+                        <ellipse cx="220" cy="150" rx="140" ry="22" fill="#F6D1BC" opacity="0.25"/>
+                        <ellipse cx="800" cy="135" rx="180" ry="24" fill="#F6D1BC" opacity="0.2"/>
+                        <!-- Distant Hills -->
+                        <path d="M0 245 Q200 185 450 225 T950 205 T1200 230 L1200 320 L0 320 Z" fill="#4B435D" opacity="0.65"/>
+                        <path d="M0 265 Q300 215 620 250 T1200 235 L1200 320 L0 320 Z" fill="#3C4A42" opacity="0.9"/>
+                        <!-- Foreground Garden Ground -->
+                        <path d="M0 280 Q400 258 800 278 T1200 268 L1200 320 L0 320 Z" fill="#2F3E35"/>
+                    </svg>
+
+                    <!-- Greeting Text Overlay -->
+                    <div class="relative z-10 p-6 sm:p-8 flex flex-col justify-between h-full">
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <p id="today-date-label" class="text-xs sm:text-sm uppercase tracking-wider text-cream/80 font-medium mb-1">Tuesday, December 29</p>
+                                <h2 id="greeting-title" class="font-serif text-2xl sm:text-4xl text-cream font-medium drop-shadow-sm">Good evening, Jayavarshini</h2>
+                                <p class="text-xs sm:text-sm text-cream/85 mt-1 font-light" id="garden-subtitle">Complete daily habits to watch your garden bloom.</p>
+                            </div>
+                            <span id="bloom-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cream/15 backdrop-blur-sm border border-cream/25 text-cream text-xs font-medium">
+                                🌸 <span id="bloom-count-text">0 of 10 in bloom</span>
+                            </span>
+                        </div>
+
+                        <!-- Responsive Row of Blooming Flowers -->
+                        <div id="garden-flowers" class="flex items-end justify-around gap-1 sm:gap-3 pt-4 pb-1 w-full max-w-4xl mx-auto">
+                            <!-- Flowers dynamically rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Stats Bar -->
+                <div class="bg-cream px-5 sm:px-8 py-4 grid grid-cols-3 divide-x divide-charcoal/10">
+                    <div class="pr-3 sm:pr-6">
+                        <p class="text-[11px] uppercase tracking-wider text-warmgray font-medium">Total XP</p>
+                        <p class="font-serif text-lg sm:text-2xl text-charcoal font-medium mt-0.5"><span id="stat-xp">0</span> <span class="text-xs font-sans text-sage-600 font-medium">XP</span></p>
+                    </div>
+                    <div class="px-3 sm:px-6">
+                        <p class="text-[11px] uppercase tracking-wider text-warmgray font-medium">Streak</p>
+                        <p class="font-serif text-lg sm:text-2xl text-charcoal font-medium mt-0.5"><span id="stat-streak">0</span> <span id="stat-streak-unit" class="text-xs font-sans text-rose-500 font-medium">days</span></p>
+                    </div>
+                    <div class="pl-3 sm:pl-6">
+                        <p class="text-[11px] uppercase tracking-wider text-warmgray font-medium">Today</p>
+                        <div class="flex items-center gap-2 mt-1">
+                            <p class="font-serif text-lg sm:text-2xl text-charcoal font-medium" id="stat-percent">0%</p>
+                            <div class="hidden sm:block flex-1 h-2 bg-sage-100 rounded-full overflow-hidden max-w-[100px]">
+                                <div id="stat-progress-bar" class="h-full bg-sage-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Daily Habits Grid -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-serif text-xl sm:text-2xl text-charcoal">Daily Habits</h3>
+                        <p class="text-xs sm:text-sm text-warmgray">Tap a card to complete it, earn +15 XP, and bloom a flower.</p>
+                    </div>
+                    <button onclick="openHabitModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-sage-500 hover:bg-sage-600 text-cream text-xs sm:text-sm font-medium shadow-sm transition-colors">
+                        <span>+</span> Add habit
+                    </button>
+                </div>
+
+                <div id="habits-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                    <!-- Habit cards rendered via JS -->
+                </div>
+            </div>
+
+            <!-- 3. Interactive Wellness Widgets -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+
+                <!-- Sleep Tracker: Drag the moon -->
+                <div class="cozy-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <h3 class="font-serif text-lg text-charcoal">Sleep</h3>
+                            <p class="text-xs text-warmgray">Drag the moon to log hours</p>
+                        </div>
+                        <span id="sleep-status-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-lavender-100 text-lavender-500">Well rested</span>
+                    </div>
+
+                    <div class="relative flex items-center justify-center my-3 select-none">
+                        <svg id="sleep-dial-svg" class="w-56 h-36 overflow-visible" viewBox="0 0 220 130">
+                            <!-- Background arc (4h to 12h) -->
+                            <path d="M 25 110 A 85 85 0 0 1 195 110" fill="none" stroke="#E8E2F0" stroke-width="14" stroke-linecap="round"/>
+                            <!-- Sweet spot arc (7h to 9h) -->
+                            <path id="sleep-sweet-spot" d="" fill="none" stroke="#B6CBB9" stroke-width="14" stroke-linecap="round" opacity="0.6"/>
+                            <!-- Active progress arc -->
+                            <path id="sleep-active-arc" d="" fill="none" stroke="#7D6BA3" stroke-width="14" stroke-linecap="round"/>
+                            <!-- Draggable Moon Handle -->
+                            <g id="sleep-moon-handle" class="moon-handle" transform="translate(110, 25)">
+                                <circle cx="0" cy="0" r="18" fill="#FFFDF9" stroke="#7D6BA3" stroke-width="3" filter="drop-shadow(0 2px 6px rgba(125,107,163,0.35))"/>
+                                <text x="0" y="5" text-anchor="middle" font-size="14">🌙</text>
+                            </g>
+                            <!-- Labels -->
+                            <text x="20" y="128" font-size="10" fill="#6E665E" text-anchor="middle">4h</text>
+                            <text x="200" y="128" font-size="10" fill="#6E665E" text-anchor="middle">12h</text>
+                        </svg>
+                        <div class="absolute bottom-2 text-center pointer-events-none">
+                            <p class="font-serif text-3xl font-medium text-charcoal leading-none"><span id="sleep-hours-display">8</span><span class="text-lg text-warmgray">h</span></p>
+                            <p class="text-[11px] text-sage-600 font-medium mt-1">Sweet spot: 7–9h</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs text-warmgray pt-2 border-t border-charcoal/5">
+                        <span>Adjust smoothly</span>
+                        <div class="flex gap-1.5">
+                            <button onclick="setSleepHours(sleepHours - 0.5)" class="w-7 h-7 rounded-full bg-lavender-100 hover:bg-lavender-200 text-lavender-500 font-medium">−</button>
+                            <button onclick="setSleepHours(sleepHours + 0.5)" class="w-7 h-7 rounded-full bg-lavender-100 hover:bg-lavender-200 text-lavender-500 font-medium">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Drink Water Tracker -->
+                <div class="cozy-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <h3 class="font-serif text-lg text-charcoal">Drink Water</h3>
+                            <p class="text-xs text-warmgray"><span id="water-count-text">0</span> of 8 glasses</p>
+                        </div>
+                        <button onclick="resetWater()" class="text-[11px] text-warmgray hover:text-charcoal underline underline-offset-2">Reset</button>
+                    </div>
+
+                    <div class="flex items-center justify-center my-2">
+                        <svg class="w-32 h-40" viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <clipPath id="glass-clip">
+                                    <path d="M22 18 L98 18 L88 134 Q87 140 81 140 L39 140 Q33 140 32 134 Z"/>
+                                </clipPath>
+                            </defs>
+                            <!-- Glass Back -->
+                            <path d="M22 18 L98 18 L88 134 Q87 140 81 140 L39 140 Q33 140 32 134 Z" fill="#F2F6F8"/>
+                            <!-- Animated Water Rect -->
+                            <g clip-path="url(#glass-clip)">
+                                <rect id="water-rect" class="water-level" x="15" y="140" width="90" height="0" fill="#7AB3C8" opacity="0.85"/>
+                                <ellipse id="water-surface" class="water-level" cx="60" cy="140" rx="45" ry="5" fill="#9ACCE0" opacity="0"/>
+                                <!-- Bubbles -->
+                                <circle cx="48" cy="110" r="3" fill="white" opacity="0.4"/>
+                                <circle cx="70" cy="88" r="2.2" fill="white" opacity="0.35"/>
+                                <circle cx="58" cy="126" r="2" fill="white" opacity="0.4"/>
+                            </g>
+                            <!-- Glass Outline & Shine -->
+                            <path d="M22 18 L98 18 L88 134 Q87 140 81 140 L39 140 Q33 140 32 134 Z" fill="none" stroke="#8FAEB9" stroke-width="3"/>
+                            <path d="M32 30 L39 124" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+                        </svg>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-2">
+                        <button onclick="undoWater()" title="Undo one glass" class="px-3 py-2.5 rounded-2xl bg-sage-50 hover:bg-sage-100 text-sage-600 text-xs font-medium border border-sage-200/60 transition-colors">
+                            −1
+                        </button>
+                        <button onclick="pourWater()" class="flex-1 py-2.5 px-4 rounded-2xl bg-[#66A3BA] hover:bg-[#538DA3] text-cream text-xs sm:text-sm font-medium shadow-sm transition-colors flex items-center justify-center gap-2">
+                            <span>💧</span> Pour a glass
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Guided Breathe Timer -->
+                <div class="cozy-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <h3 class="font-serif text-lg text-charcoal">Breathe</h3>
+                            <p class="text-xs text-warmgray">A quiet pause</p>
+                        </div>
+                        <span id="breathe-countdown" class="font-mono text-sm font-medium text-sage-600 bg-sage-50 px-2.5 py-1 rounded-full">01:00</span>
+                    </div>
+
+                    <!-- Calming Expanding Circle -->
+                    <div class="relative flex items-center justify-center h-36 my-1">
+                        <div id="breathe-ring-outer" class="absolute w-28 h-28 rounded-full bg-sage-100/80 breathe-circle"></div>
+                        <div id="breathe-ring-inner" class="w-20 h-20 rounded-full bg-gradient-to-br from-sage-200 to-lavender-200 flex items-center justify-center shadow-inner breathe-circle">
+                            <span id="breathe-prompt" class="text-xs font-medium text-charcoal tracking-wide">Ready</span>
+                        </div>
+                    </div>
+
+                    <!-- Duration Selector & Controls -->
+                    <div class="space-y-2.5 pt-2">
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button onclick="setBreatheDuration(1)" data-min="1" class="breathe-min-btn py-1 rounded-xl text-xs font-medium bg-charcoal text-cream">1m</button>
+                            <button onclick="setBreatheDuration(3)" data-min="3" class="breathe-min-btn py-1 rounded-xl text-xs font-medium bg-sage-50 text-warmgray hover:bg-sage-100">3m</button>
+                            <button onclick="setBreatheDuration(5)" data-min="5" class="breathe-min-btn py-1 rounded-xl text-xs font-medium bg-sage-50 text-warmgray hover:bg-sage-100">5m</button>
+                            <button onclick="setBreatheDuration(10)" data-min="10" class="breathe-min-btn py-1 rounded-xl text-xs font-medium bg-sage-50 text-warmgray hover:bg-sage-100">10m</button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="breathe-toggle-btn" onclick="toggleBreatheTimer()" class="flex-1 py-2 rounded-2xl bg-sage-500 hover:bg-sage-600 text-cream text-xs sm:text-sm font-medium transition-colors">
+                                Start
+                            </button>
+                            <button onclick="resetBreatheTimer()" class="px-3.5 py-2 rounded-2xl bg-sage-50 hover:bg-sage-100 text-warmgray text-xs font-medium border border-charcoal/5">
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Quick Daily Journal -->
+            <div class="cozy-card rounded-3xl p-5 sm:p-8 space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-serif text-xl sm:text-2xl text-charcoal">How are you, really?</h3>
+                        <p class="text-xs sm:text-sm text-warmgray">Two calm minutes is plenty.</p>
+                    </div>
+                    <span class="text-xs text-sage-600 bg-sage-50 px-3 py-1 rounded-full self-start sm:self-auto font-medium">+20 XP on save</span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
+                    <!-- Left: Mood, Energy & Gratitude -->
+                    <div class="space-y-5">
+                        <!-- Mood Selector -->
+                        <div>
+                            <label class="block text-xs font-medium uppercase tracking-wider text-warmgray mb-2.5">Mood</label>
+                            <div class="flex items-center justify-between gap-2" id="mood-selector">
+                                <button onclick="selectMood('Heavy', '🌧️')" data-mood="Heavy" class="mood-btn flex-1 py-2.5 rounded-2xl bg-parchment border border-transparent hover:border-lavender-300 flex flex-col items-center gap-1 transition-all">
+                                    <span class="text-2xl">🌧️</span>
+                                    <span class="text-[11px] text-warmgray">Heavy</span>
+                                </button>
+                                <button onclick="selectMood('Low', '😔')" data-mood="Low" class="mood-btn flex-1 py-2.5 rounded-2xl bg-parchment border border-transparent hover:border-lavender-300 flex flex-col items-center gap-1 transition-all">
+                                    <span class="text-2xl">😔</span>
+                                    <span class="text-[11px] text-warmgray">Low</span>
+                                </button>
+                                <button onclick="selectMood('Calm', '😌')" data-mood="Calm" class="mood-btn flex-1 py-2.5 rounded-2xl bg-sage-100 border border-sage-400 flex flex-col items-center gap-1 transition-all">
+                                    <span class="text-2xl">😌</span>
+                                    <span class="text-[11px] text-charcoal font-medium">Calm</span>
+                                </button>
+                                <button onclick="selectMood('Good', '😊')" data-mood="Good" class="mood-btn flex-1 py-2.5 rounded-2xl bg-parchment border border-transparent hover:border-lavender-300 flex flex-col items-center gap-1 transition-all">
+                                    <span class="text-2xl">😊</span>
+                                    <span class="text-[11px] text-warmgray">Good</span>
+                                </button>
+                                <button onclick="selectMood('Radiant', '✨')" data-mood="Radiant" class="mood-btn flex-1 py-2.5 rounded-2xl bg-parchment border border-transparent hover:border-lavender-300 flex flex-col items-center gap-1 transition-all">
+                                    <span class="text-2xl">✨</span>
+                                    <span class="text-[11px] text-warmgray">Radiant</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Energy Slider -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-medium uppercase tracking-wider text-warmgray">Energy Level</label>
+                                <span id="energy-display" class="text-xs font-semibold text-rose-500">6 / 10</span>
+                            </div>
+                            <input id="energy-slider" type="range" min="1" max="10" value="6" oninput="document.getElementById('energy-display').textContent = this.value + ' / 10'" class="w-full accent-rose-400 cursor-pointer">
+                        </div>
+
+                        <!-- Three Good Things -->
+                        <div class="space-y-2.5">
+                            <label class="block text-xs font-medium uppercase tracking-wider text-warmgray">Three Good Things</label>
+                            <input id="good-1" type="text" placeholder="1. Something small that felt warm..." class="w-full px-4 py-2.5 rounded-2xl bg-parchment border border-charcoal/10 text-sm focus:outline-none focus:border-sage-400">
+                            <input id="good-2" type="text" placeholder="2. Someone you appreciate..." class="w-full px-4 py-2.5 rounded-2xl bg-parchment border border-charcoal/10 text-sm focus:outline-none focus:border-sage-400">
+                            <input id="good-3" type="text" placeholder="3. Something you did well..." class="w-full px-4 py-2.5 rounded-2xl bg-parchment border border-charcoal/10 text-sm focus:outline-none focus:border-sage-400">
+                        </div>
+
+                        <button onclick="saveJournalEntry()" class="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-charcoal hover:bg-charcoal/90 text-cream text-sm font-medium shadow-sm transition-colors">
+                            Save Entry
+                        </button>
+                    </div>
+
+                    <!-- Right: Recent Entries -->
+                    <div class="bg-parchment/80 rounded-2xl p-4 sm:p-5 border border-charcoal/5 flex flex-col">
+                        <h4 class="font-serif text-base text-charcoal mb-3">Recent Reflections</h4>
+                        <div id="journal-list" class="space-y-3 max-h-72 overflow-y-auto pr-1">
+                            <!-- Journal entries rendered via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 2: 2027 OVERVIEW ==================== -->
+        <section id="view-overview" class="space-y-8 hidden view-fade">
+
+            <!-- Header -->
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <p class="text-xs uppercase tracking-widest text-rose-500 font-semibold mb-1">Where you're headed</p>
+                    <h2 class="font-serif text-3xl sm:text-4xl text-charcoal">2027 Overview</h2>
+                </div>
+                <button onclick="openGoalModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-charcoal text-cream text-xs sm:text-sm font-medium self-start sm:self-auto shadow-sm hover:bg-charcoal/90 transition-colors">
+                    <span>+</span> New 2027 goal
+                </button>
+            </div>
+
+            <!-- 5. 2027 Goals -->
+            <div id="goals-container" class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+                <!-- Goal categories rendered by JS -->
+            </div>
+
+            <!-- 6. Progress & Motivation Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
+
+                <!-- Gamified Forest Widget -->
+                <div class="cozy-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <h3 class="font-serif text-lg text-charcoal">Your Forest</h3>
+                            <p class="text-xs text-warmgray" id="forest-stage-name">Sapling of Slowness</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-sage-100 text-sage-600 text-xs font-semibold" id="forest-level-badge">Level 1</span>
+                    </div>
+
+                    <!-- Illustrated Blooming Tree SVG -->
+                    <div class="flex items-center justify-center my-2">
+                        <svg id="forest-tree-svg" class="w-48 h-48" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Soft Ground -->
+                            <ellipse cx="100" cy="176" rx="68" ry="12" fill="#DCE8DF"/>
+                            <!-- Trunk -->
+                            <path d="M90 176 Q94 135 88 100 L112 100 Q106 135 110 176 Z" fill="#8C6D58"/>
+                            <!-- Branches -->
+                            <path d="M96 118 Q72 102 60 88" stroke="#8C6D58" stroke-width="6" stroke-linecap="round" fill="none"/>
+                            <path d="M104 114 Q128 96 142 82" stroke="#8C6D58" stroke-width="6" stroke-linecap="round" fill="none"/>
+                            <!-- Canopy Base -->
+                            <g id="tree-canopy-base">
+                                <circle cx="100" cy="82" r="38" fill="#8AB097"/>
+                                <circle cx="70" cy="96" r="28" fill="#6B9379"/>
+                                <circle cx="130" cy="94" r="28" fill="#7DA48B"/>
+                                <circle cx="100" cy="56" r="26" fill="#A2C4AD"/>
+                            </g>
+                            <!-- Blossoms (unlocked by XP level) -->
+                            <g id="tree-blossoms">
+                                <circle cx="80" cy="70" r="6" fill="#F4C2C2"/>
+                                <circle cx="122" cy="72" r="5" fill="#FFE4E1"/>
+                                <circle cx="102" cy="48" r="6" fill="#F4C2C2"/>
+                                <circle cx="62" cy="92" r="5" fill="#FFE4E1"/>
+                                <circle cx="138" cy="88" r="6" fill="#F4C2C2"/>
+                                <circle cx="96" cy="84" r="4.5" fill="#FFF0F0"/>
+                                <circle cx="114" cy="100" r="5" fill="#F4C2C2"/>
+                                <circle cx="84" cy="104" r="4.5" fill="#FFE4E1"/>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-[11px] text-warmgray mb-1">
+                            <span id="forest-xp-progress">0 / 100 XP to next level</span>
+                            <span id="forest-total-xp" class="font-medium text-charcoal">0 XP</span>
+                        </div>
+                        <div class="w-full h-2 bg-sage-100 rounded-full overflow-hidden">
+                            <div id="forest-xp-bar" class="h-full bg-sage-500 rounded-full transition-all duration-500" style="width: 10%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Life Balance Ring Chart -->
+                <div class="cozy-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-serif text-lg text-charcoal">Life Balance</h3>
+                        <p class="text-xs text-warmgray">Across your 2027 intentions</p>
+                    </div>
+
+                    <div class="flex items-center justify-center my-2 relative">
+                        <svg id="balance-ring-svg" class="w-44 h-44 -rotate-90" viewBox="0 0 120 120">
+                            <!-- Circles populated via JS -->
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <span id="balance-avg-text" class="font-serif text-2xl font-medium text-charcoal">0%</span>
+                            <span class="text-[10px] uppercase tracking-wider text-warmgray">Overall</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-sage-500"></span>Health <span id="bal-health" class="ml-auto font-medium">0%</span></div>
+                        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-lavender-400"></span>Mind <span id="bal-mind" class="ml-auto font-medium">0%</span></div>
+                        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>Money <span id="bal-money" class="ml-auto font-medium">0%</span></div>
+                        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#7AB3C8]"></span>Rest <span id="bal-rest" class="ml-auto font-medium">0%</span></div>
+                    </div>
+                </div>
+
+                <!-- 38-Week Consistency Heatmap -->
+                <div class="cozy-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="font-serif text-lg text-charcoal">Consistency</h3>
+                            <p class="text-xs text-warmgray">Last 38 weeks of showing up</p>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto pb-2">
+                        <div id="heatmap-grid" class="grid grid-rows-7 grid-flow-col gap-1 w-max">
+                            <!-- Heatmap cells rendered via JS -->
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] text-warmgray pt-2 border-t border-charcoal/5">
+                        <span>Less</span>
+                        <div class="flex items-center gap-1">
+                            <span class="w-3 h-3 rounded-sm bg-lavender-100"></span>
+                            <span class="w-3 h-3 rounded-sm bg-lavender-200"></span>
+                            <span class="w-3 h-3 rounded-sm bg-lavender-300"></span>
+                            <span class="w-3 h-3 rounded-sm bg-lavender-500"></span>
+                        </div>
+                        <span>More</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vision Board -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-serif text-xl sm:text-2xl text-charcoal">Vision Board</h3>
+                        <p class="text-xs sm:text-sm text-warmgray">Little anchors, quotes, and images for a gentler 2027.</p>
+                    </div>
+                    <button onclick="openVisionModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-rose-400 hover:bg-rose-500 text-cream text-xs sm:text-sm font-medium shadow-sm transition-colors">
+                        <span>+</span> Add card
+                    </button>
+                </div>
+
+                <div id="vision-grid" class="columns-1 sm:columns-2 lg:columns-3 gap-4 space-y-4">
+                    <!-- Vision cards rendered via JS -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modals -->
+    <!-- Add Habit Modal -->
+    <div id="modal-habit" class="fixed inset-0 z-50 bg-charcoal/40 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-cream rounded-3xl max-w-sm w-full p-6 shadow-xl border border-charcoal/10 space-y-4">
+            <h3 class="font-serif text-xl text-charcoal">Add a custom habit</h3>
+            <div class="space-y-3">
+                <input id="new-habit-title" type="text" placeholder="e.g., Evening tea without phone" class="w-full px-4 py-2.5 rounded-2xl bg-parchment border border-charcoal/10 text-sm focus:outline-none focus:border-sage-400">
+                <input id="new-habit-icon" type="text" placeholder="Emoji (e.g., 🍵)" maxlength="2" class="w-full px-4 py-2.5 rounded-2xl bg-parchment border border-charcoal/10 text-sm focus:outline-none focus:border-sage-400">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-habit')" class="px-4 py-2 rounded-full text-sm text-warmgray hover:bg-parchment">Cancel</button>
+                <button onclick="addCustomHabit()" class="px-5 py-2 rounded-full text-sm bg-sage-500 text-cream font-medium hover:bg-sage-600">Add</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Goal Modal -->
+    <div id="modal-goal" class="fixed inset-0 z-50 bg-charcoal/40 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-cream rounded-3xl max-w-sm w-full p-6 shadow-xl border border-charcoal/10 space-y-4">
+            <h3 class="font-serif text-xl text-charcoal">New 2027 Goal</h3>
+            <div class="space-y-3">
+                <select id="new-goal-category" class="w-full px-4 py-2.5 rounded-2xl bg-parchment border border-charcoal/10 text-sm focus:outline-none">
+                    <option value="Health & body">Health & body</option>
+                    <option value="Mind & Career">Mind & Career</option>
+                    <option value="Money">Money</option>
+                </select>
+                <input id="new-goal-title" type="text" placeholder="e.g., Read 20 cozy books" class="w-full px-4 py-2.5 rounded-2xl bg-parchment border border-charcoal/10 text-sm focus:outline-none focus:border-sage-400">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-goal')" class="px-4 py-2 rounded-full text-sm text-warmgray hover:bg-parchment">Cancel</button>
+                <button onclick="addNewGoal()" class="px-5 py-2 rounded-full text-sm bg-charcoal text-cream font-medium">Create</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Vision Card Modal -->
+    <div id="modal-vision" class="fixed inset-0 z-50 bg-charcoal/40 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-cream rounded-3xl max-w-sm w-full p-6 shadow-xl border border-charcoal/10 space-y-4">
+            <h3 class="font-serif text-xl text-charcoal">Add to Vision Board</h3>
+            <div class="space-y-3">
+                <textarea id="new-vision-text" rows="3" placeholder="A quote, feeling, or intention for 2027..." class="w-full px-4 py-2.5 rounded-2xl bg-parchment border border-charcoal/10 text-sm focus:outline-none focus:border-rose-300"></textarea>
+                <input id="new-vision-image" type="url" placeholder="Optional image URL (https://...)" class="w-full px-4 py-2.5 rounded-2xl bg-parchment border border-charcoal/10 text-sm focus:outline-none focus:border-rose-300">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-vision')" class="px-4 py-2 rounded-full text-sm text-warmgray hover:bg-parchment">Cancel</button>
+                <button onclick="addVisionCard()" class="px-5 py-2 rounded-full text-sm bg-rose-400 text-cream font-medium hover:bg-rose-500">Pin Card</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script>
+        const STORAGE_KEY = 'jayavarshini_planner_2027_v1';
+
+        const defaultState = {
+            xp: 65,
+            streakPrev: 0, // days in a row before today
+            water: 3,
+            sleepHours: 8,
+            selectedMood: { label: 'Calm', emoji: '😌' },
+            habits: [
+                { id: 'h1', title: 'Drink Water', icon: '💧', done: true },
+                { id: 'h2', title: 'Workout / Move', icon: '🧘‍♀️', done: false },
+                { id: 'h3', title: 'Sleep 7-9h', icon: '🌙', done: true },
+                { id: 'h4', title: 'Meditation', icon: '🕯️', done: false },
+                { id: 'h5', title: 'Reading', icon: '📖', done: true },
+                { id: 'h6', title: 'Deep Work / Study', icon: '💻', done: false },
+                { id: 'h7', title: 'AM Skincare', icon: '🧴', done: true },
+                { id: 'h8', title: 'PM Skincare', icon: '✨', done: false },
+                { id: 'h9', title: 'No-Spend Day', icon: '🌿', done: false },
+                { id: 'h10', title: 'Call Family', icon: '☎️', done: false },
+            ],
+            journal: [
+                {
+                    id: 'j1',
+                    date: 'Yesterday',
+                    mood: 'Calm',
+                    emoji: '😌',
+                    energy: 7,
+                    goods: ['Warm morning tea', 'Finished a chapter before bed', 'A quiet evening walk']
+                }
+            ],
+            goals: [
+                { id: 'g1', category: 'Health & body', title: 'Consistent 3x/week movement', progress: 45 },
+                { id: 'g2', category: 'Health & body', title: 'Keep a gentle sleep schedule', progress: 65 },
+                { id: 'g3', category: 'Mind & Career', title: 'Read 18 books slowly', progress: 30 },
+                { id: 'g4', category: 'Mind & Career', title: 'Deep work mornings (90m)', progress: 50 },
+                { id: 'g5', category: 'Money', title: 'Build calm emergency savings', progress: 55 },
+                { id: 'g6', category: 'Money', title: 'Track weekly mindful spending', progress: 40 },
+            ],
+            vision: [
+                { id: 'v1', text: '“2026 can rest now. 2027, nice and slow.”', bg: 'bg-lavender-100', image: '' },
+                { id: 'v2', text: 'Soft mornings, warm light, unhurried tea, and steady small steps.', bg: 'bg-sage-100', image: '' },
+                { id: 'v3', text: 'Choose depth over rush. Consistency over perfection.', bg: 'bg-rose-100', image: '' }
+            ]
+        };
+
+        let state = loadState();
+        let sleepHours = state.sleepHours || 8;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(defaultState));
+                return { ...JSON.parse(JSON.stringify(defaultState)), ...JSON.parse(raw) };
+            } catch (e) {
+                return JSON.parse(JSON.stringify(defaultState));
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+            updateStatsUI();
+            renderOverviewMetrics();
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'bg-charcoal text-cream px-4 py-2.5 rounded-2xl text-xs sm:text-sm shadow-lg pointer-events-auto transition-all duration-300';
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(8px)';
+                setTimeout(() => el.remove(), 300);
+            }, 2400);
+        }
+
+        // Personalized Time-of-Day Greeting
+        function initGreeting() {
+            const now = new Date();
+            const hour = now.getHours();
+            let greeting = 'Good evening';
+            if (hour < 12) greeting = 'Good morning';
+            else if (hour < 17) greeting = 'Good afternoon';
+            document.getElementById('greeting-title').textContent = `${greeting}, Jayavarshini`;
+
+            const opts = { weekday: 'long', month: 'long', day: 'numeric' };
+            document.getElementById('today-date-label').textContent = now.toLocaleDateString('en-US', opts);
+        }
+
+        // Daily reset: habits and water start fresh each local day.
+        // XP, sleep, journal, goals and vision cards are kept.
+        function localDay() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        // A day counts once a habit is ticked on it (the sample ticks don't count).
+        function activeToday() {
+            return state.habits.some(h => h.done && h.doneOn === state.day);
+        }
+
+        function currentStreak() {
+            return state.streakPrev + (activeToday() ? 1 : 0);
+        }
+
+        function daysBetween(a, b) {
+            const utc = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+            return Math.round((utc(b) - utc(a)) / 86400000);
+        }
+
+        function checkNewDay() {
+            const today = localDay();
+            if (state.day === today) return;
+            // Data saved before this feature has no day: stamp it, don't clear it.
+            if (state.day) {
+                const gap = daysBetween(state.day, today);
+                if (gap === 1) state.streakPrev = activeToday() ? currentStreak() : 0;
+                else if (gap > 1) state.streakPrev = 0;
+                state.habits.forEach(h => { h.done = false; });
+                state.water = 0;
+            }
+            state.day = today;
+            initGreeting();
+            renderGardenAndHabits();
+            renderWater();
+            saveState();
+        }
+
+        // Tab Switching
+        function switchTab(tab) {
+            const todayView = document.getElementById('view-today');
+            const overviewView = document.getElementById('view-overview');
+            const tabToday = document.getElementById('tab-today');
+            const tabOverview = document.getElementById('tab-overview');
+
+            if (tab === 'today') {
+                todayView.classList.remove('hidden');
+                overviewView.classList.add('hidden');
+                tabToday.className = 'px-4 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all bg-charcoal text-cream shadow-sm';
+                tabOverview.className = 'px-4 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-warmgray hover:text-charcoal';
+            } else {
+                todayView.classList.add('hidden');
+                overviewView.classList.remove('hidden');
+                tabOverview.className = 'px-4 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all bg-charcoal text-cream shadow-sm';
+                tabToday.className = 'px-4 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-warmgray hover:text-charcoal';
+                renderOverviewMetrics();
+            }
+        }
+
+        // Modals
+        function openHabitModal() { document.getElementById('modal-habit').classList.replace('hidden', 'flex'); }
+        function openGoalModal() { document.getElementById('modal-goal').classList.replace('hidden', 'flex'); }
+        function openVisionModal() { document.getElementById('modal-vision').classList.replace('hidden', 'flex'); }
+        function closeModal(id) { document.getElementById(id).classList.replace('flex', 'hidden'); }
+
+        // Flower Garden & Habits
+        const flowerColors = ['#F7C8C8', '#FDF3D7', '#D5C7EC', '#F2B8A2', '#CBE2D1', '#FFE0EC', '#E3DCF5', '#FDE2C8'];
+
+        function renderGardenAndHabits() {
+            const grid = document.getElementById('habits-grid');
+            const garden = document.getElementById('garden-flowers');
+            grid.innerHTML = '';
+            garden.innerHTML = '';
+
+            state.habits.forEach((h, idx) => {
+                // Habit Card
+                const card = document.createElement('button');
+                card.onclick = () => toggleHabit(h.id);
+                card.className = `text-left p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 flex flex-col justify-between min-h-[104px] ${
+                    h.done
+                        ? 'bg-sage-100/80 border-sage-400/70 shadow-sm'
+                        : 'bg-cream border-charcoal/10 hover:border-sage-300 shadow-sm'
+                }`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-xl">${h.icon}</span>
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold transition-colors ${
+                            h.done ? 'bg-sage-500 text-cream' : 'border border-charcoal/20 text-transparent'
+                        }">✓</span>
+                    </div>
+                    <p class="text-xs sm:text-sm font-medium mt-3 leading-snug ${h.done ? 'text-sage-600 line-through decoration-sage-400/60' : 'text-charcoal'}">${h.title}</p>
+                `;
+                grid.appendChild(card);
+
+                // Garden Flower SVG
+                const petalColor = flowerColors[idx % flowerColors.length];
+                const stemH = 26 + (idx % 3) * 10;
+                const fWrap = document.createElement('div');
+                fWrap.className = `flower-item flex flex-col items-center ${h.done ? 'flower-bloomed' : 'flower-hidden'}`;
+                fWrap.innerHTML = `
+                    <svg width="32" height="${stemH + 20}" viewBox="0 0 32 ${stemH + 20}" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="16" y1="${stemH + 18}" x2="16" y2="16" stroke="#76A083" stroke-width="2.5" stroke-linecap="round"/>
+                        <ellipse cx="11" cy="${stemH}" rx="5" ry="2.5" fill="#76A083" transform="rotate(-25 11 ${stemH})"/>
+                        <circle cx="16" cy="8" r="5" fill="${petalColor}"/>
+                        <circle cx="10" cy="14" r="5" fill="${petalColor}"/>
+                        <circle cx="22" cy="14" r="5" fill="${petalColor}"/>
+                        <circle cx="12" cy="20" r="5" fill="${petalColor}"/>
+                        <circle cx="20" cy="20" r="5" fill="${petalColor}"/>
+                        <circle cx="16" cy="14" r="4" fill="#F6D57A"/>
+                    </svg>
+                `;
+                garden.appendChild(fWrap);
+            });
+
+            updateStatsUI();
+        }
+
+        function toggleHabit(id) {
+            checkNewDay();
+            const habit = state.habits.find(h => h.id === id);
+            if (!habit) return;
+            habit.done = !habit.done;
+            habit.doneOn = habit.done ? state.day : '';
+            state.xp = Math.max(0, state.xp + (habit.done ? 15 : -15));
+            showToast(habit.done ? `${habit.icon} ${habit.title} done! +15 XP` : `Unchecked ${habit.title}`);
+            renderGardenAndHabits();
+            saveState();
+        }
+
+        function addCustomHabit() {
+            const titleEl = document.getElementById('new-habit-title');
+            const iconEl = document.getElementById('new-habit-icon');
+            const title = titleEl.value.trim();
+            if (!title) return;
+            state.habits.push({
+                id: 'h_' + Date.now(),
+                title,
+                icon: iconEl.value.trim() || '🌸',
+                done: false
+            });
+            titleEl.value = '';
+            iconEl.value = '';
+            closeModal('modal-habit');
+            renderGardenAndHabits();
+            saveState();
+            showToast('New habit added to your day');
+        }
+
+        function updateStatsUI() {
+            const total = state.habits.length || 1;
+            const doneCount = state.habits.filter(h => h.done).length;
+            const pct = Math.round((doneCount / total) * 100);
+            const level = Math.floor(state.xp / 100) + 1;
+
+            document.getElementById('stat-xp').textContent = state.xp;
+            document.getElementById('nav-xp').textContent = `${state.xp} XP`;
+            document.getElementById('nav-level').textContent = `Lv. ${level}`;
+            const streak = currentStreak();
+            document.getElementById('stat-streak').textContent = streak;
+            document.getElementById('stat-streak-unit').textContent = streak === 1 ? 'day' : 'days';
+            document.getElementById('stat-percent').textContent = `${pct}%`;
+            document.getElementById('stat-progress-bar').style.width = `${pct}%`;
+            document.getElementById('bloom-count-text').textContent = `${doneCount} of ${state.habits.length} in bloom`;
+        }
+
+        // Sleep Dial ("Drag the moon")
+        function polarToCartesian(cx, cy, r, angleDeg) {
+            const rad = (angleDeg * Math.PI) / 180;
+            return { x: cx + r * Math.cos(rad), y: cy - r * Math.sin(rad) };
+        }
+
+        function describeArc(cx, cy, r, startAngle, endAngle) {
+            const start = polarToCartesian(cx, cy, r, startAngle);
+            const end = polarToCartesian(cx, cy, r, endAngle);
+            const largeArc = Math.abs(startAngle - endAngle) > 180 ? 1 : 0;
+            return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 1 ${end.x} ${end.y}`;
+        }
+
+        function setSleepHours(val) {
+            sleepHours = Math.min(12, Math.max(4, Math.round(val * 2) / 2));
+            state.sleepHours = sleepHours;
+            // Map 4h..12h -> 180deg..0deg
+            const angle = 180 - ((sleepHours - 4) / 8) * 180;
+            const pos = polarToCartesian(110, 110, 85, angle);
+
+            document.getElementById('sleep-active-arc').setAttribute('d', describeArc(110, 110, 85, 180, angle));
+            document.getElementById('sleep-sweet-spot').setAttribute('d', describeArc(110, 110, 85, 180 - (3 / 8) * 180, 180 - (5 / 8) * 180));
+            document.getElementById('sleep-moon-handle').setAttribute('transform', `translate(${pos.x}, ${pos.y})`);
+            document.getElementById('sleep-hours-display').textContent = sleepHours;
+
+            const badge = document.getElementById('sleep-status-badge');
+            if (sleepHours >= 7 && sleepHours <= 9) {
+                badge.textContent = 'Well rested';
+                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-sage-100 text-sage-600';
+            } else if (sleepHours < 7) {
+                badge.textContent = 'Need more rest';
+                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-rose-100 text-rose-500';
+            } else {
+                badge.textContent = 'Deep recharge';
+                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-lavender-100 text-lavender-500';
+            }
+            saveState();
+        }
+
+        function initSleepDialDrag() {
+            const svg = document.getElementById('sleep-dial-svg');
+            let dragging = false;
+
+            function updateFromEvent(e) {
+                const rect = svg.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const x = ((clientX - rect.left) / rect.width) * 220;
+                const y = ((clientY - rect.top) / rect.height) * 130;
+                let angle = Math.atan2(110 - y, x - 110) * (180 / Math.PI);
+                if (angle < 0) angle = x < 110 ? 180 : 0;
+                angle = Math.max(0, Math.min(180, angle));
+                const hours = 4 + ((180 - angle) / 180) * 8;
+                setSleepHours(hours);
+            }
+
+            svg.addEventListener('mousedown', (e) => { dragging = true; updateFromEvent(e); });
+            window.addEventListener('mousemove', (e) => { if (dragging) updateFromEvent(e); });
+            window.addEventListener('mouseup', () => { dragging = false; });
+
+            svg.addEventListener('touchstart', (e) => { dragging = true; updateFromEvent(e); }, { passive: true });
+            window.addEventListener('touchmove', (e) => { if (dragging) updateFromEvent(e); }, { passive: true });
+            window.addEventListener('touchend', () => { dragging = false; });
+        }
+
+        // Water Tracker
+        function renderWater() {
+            const count = state.water || 0;
+            const max = 8;
+            const pct = Math.min(1, count / max);
+            const fullHeight = 118;
+            const h = pct * fullHeight;
+            const y = 140 - h;
+
+            document.getElementById('water-count-text').textContent = count;
+            const rect = document.getElementById('water-rect');
+            const surf = document.getElementById('water-surface');
+            rect.setAttribute('height', h);
+            rect.setAttribute('y', y);
+            surf.setAttribute('cy', y);
+            surf.setAttribute('opacity', count > 0 ? '0.8' : '0');
+        }
+
+        function pourWater() {
+            if (state.water >= 8) {
+                showToast('Daily water goal reached! 💧');
+                return;
+            }
+            state.water++;
+            state.xp += 5;
+            renderWater();
+            saveState();
+            if (state.water === 8) showToast('Amazing! 8 of 8 glasses logged.');
+        }
+
+        function undoWater() {
+            if (state.water <= 0) return;
+            state.water--;
+            renderWater();
+            saveState();
+        }
+
+        function resetWater() {
+            state.water = 0;
+            renderWater();
+            saveState();
+        }
+
+        // Breathe Timer
+        let breatheMinutes = 1;
+        let breatheSecondsLeft = 60;
+        let breatheInterval = null;
+        let breathePhaseTick = 0;
+
+        function setBreatheDuration(mins) {
+            breatheMinutes = mins;
+            resetBreatheTimer();
+            document.querySelectorAll('.breathe-min-btn').forEach(btn => {
+                if (Number(btn.dataset.min) === mins) {
+                    btn.className = 'breathe-min-btn py-1 rounded-xl text-xs font-medium bg-charcoal text-cream';
+                } else {
+                    btn.className = 'breathe-min-btn py-1 rounded-xl text-xs font-medium bg-sage-50 text-warmgray hover:bg-sage-100';
+                }
+            });
+        }
+
+        function formatMMSS(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function updateBreatheCircle() {
+            const cycle = breathePhaseTick % 12; // 4s Inhale, 4s Hold, 4s Exhale
+            const outer = document.getElementById('breathe-ring-outer');
+            const inner = document.getElementById('breathe-ring-inner');
+            const prompt = document.getElementById('breathe-prompt');
+
+            if (cycle < 4) {
+                prompt.textContent = 'Inhale...';
+                outer.style.transform = 'scale(1.32)';
+                inner.style.transform = 'scale(1.22)';
+            } else if (cycle < 8) {
+                prompt.textContent = 'Hold...';
+                outer.style.transform = 'scale(1.32)';
+                inner.style.transform = 'scale(1.22)';
+            } else {
+                prompt.textContent = 'Exhale...';
+                outer.style.transform = 'scale(0.92)';
+                inner.style.transform = 'scale(0.94)';
+            }
+            breathePhaseTick++;
+        }
+
+        function toggleBreatheTimer() {
+            const btn = document.getElementById('breathe-toggle-btn');
+            if (breatheInterval) {
+                clearInterval(breatheInterval);
+                breatheInterval = null;
+                btn.textContent = 'Resume';
+                return;
+            }
+            btn.textContent = 'Pause';
+            updateBreatheCircle();
+            breatheInterval = setInterval(() => {
+                breatheSecondsLeft--;
+                document.getElementById('breathe-countdown').textContent = formatMMSS(Math.max(0, breatheSecondsLeft));
+                updateBreatheCircle();
+                if (breatheSecondsLeft <= 0) {
+                    clearInterval(breatheInterval);
+                    breatheInterval = null;
+                    btn.textContent = 'Start';
+                    document.getElementById('breathe-prompt').textContent = 'Done 🌿';
+                    state.xp += 15;
+                    saveState();
+                    showToast('Breathing session complete! +15 XP');
+                }
+            }, 1000);
+        }
+
+        function resetBreatheTimer() {
+            if (breatheInterval) clearInterval(breatheInterval);
+            breatheInterval = null;
+            breatheSecondsLeft = breatheMinutes * 60;
+            breathePhaseTick = 0;
+            document.getElementById('breathe-countdown').textContent = formatMMSS(breatheSecondsLeft);
+            document.getElementById('breathe-toggle-btn').textContent = 'Start';
+            document.getElementById('breathe-prompt').textContent = 'Ready';
+            document.getElementById('breathe-ring-outer').style.transform = 'scale(1)';
+            document.getElementById('breathe-ring-inner').style.transform = 'scale(1)';
+        }
+
+        // Daily Journal
+        function selectMood(label, emoji) {
+            state.selectedMood = { label, emoji };
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                if (btn.dataset.mood === label) {
+                    btn.className = 'mood-btn flex-1 py-2.5 rounded-2xl bg-sage-100 border border-sage-400 flex flex-col items-center gap-1 transition-all';
+                } else {
+                    btn.className = 'mood-btn flex-1 py-2.5 rounded-2xl bg-parchment border border-transparent hover:border-lavender-300 flex flex-col items-center gap-1 transition-all';
+                }
+            });
+        }
+
+        function saveJournalEntry() {
+            const g1 = document.getElementById('good-1').value.trim();
+            const g2 = document.getElementById('good-2').value.trim();
+            const g3 = document.getElementById('good-3').value.trim();
+            const goods = [g1, g2, g3].filter(Boolean);
+            const energy = Number(document.getElementById('energy-slider').value);
+
+            const entry = {
+                id: 'j_' + Date.now(),
+                date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
+                mood: state.selectedMood.label,
+                emoji: state.selectedMood.emoji,
+                energy,
+                goods: goods.length ? goods : ['Checked in with myself today.']
+            };
+
+            state.journal.unshift(entry);
+            state.xp += 20;
+            document.getElementById('good-1').value = '';
+            document.getElementById('good-2').value = '';
+            document.getElementById('good-3').value = '';
+            renderJournal();
+            saveState();
+            showToast('Journal entry saved! +20 XP');
+        }
+
+        function renderJournal() {
+            const list = document.getElementById('journal-list');
+            list.innerHTML = state.journal.map(e => `
+                <div class="bg-cream rounded-2xl p-3.5 border border-charcoal/5 space-y-1.5">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-medium text-charcoal">${e.emoji} ${e.mood} <span class="text-warmgray font-normal">• Energy ${e.energy}/10</span></span>
+                        <span class="text-[11px] text-warmgray">${e.date}</span>
+                    </div>
+                    <ul class="text-xs text-warmgray space-y-0.5 list-disc list-inside">
+                        ${e.goods.map(g => `<li>${g}</li>`).join('')}
+                    </ul>
+                </div>
+            `).join('');
+        }
+
+        // 2027 Goals
+        function renderGoals() {
+            const categories = ['Health & body', 'Mind & Career', 'Money'];
+            const container = document.getElementById('goals-container');
+            container.innerHTML = '';
+
+            categories.forEach(cat => {
+                const items = state.goals.filter(g => g.category === cat);
+                const col = document.createElement('div');
+                col.className = 'cozy-card rounded-3xl p-5 space-y-4';
+                const accent = cat === 'Health & body' ? 'sage' : cat === 'Mind & Career' ? 'lavender' : 'rose';
+                const barColor = accent === 'sage' ? 'bg-sage-500' : accent === 'lavender' ? 'bg-lavender-400' : 'bg-rose-400';
+
+                col.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-serif text-lg text-charcoal">${cat}</h4>
+                        <span class="text-[11px] text-warmgray font-medium">${items.length} goals</span>
+                    </div>
+                    <div class="space-y-4">
+                        ${items.map(g => `
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between gap-2 text-xs">
+                                    <span class="font-medium text-charcoal">${g.title}</span>
+                                    <span class="text-warmgray font-mono">${g.progress}%</span>
+                                </div>
+                                <div class="w-full h-2 bg-parchment rounded-full overflow-hidden">
+                                    <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width:${g.progress}%"></div>
+                                </div>
+                                <div class="flex justify-end gap-1">
+                                    <button onclick="updateGoalProgress('${g.id}', -10)" class="px-2 py-0.5 rounded-lg bg-parchment hover:bg-charcoal/5 text-[11px] text-warmgray">−10%</button>
+                                    <button onclick="updateGoalProgress('${g.id}', 10)" class="px-2 py-0.5 rounded-lg bg-parchment hover:bg-charcoal/5 text-[11px] text-charcoal font-medium">+10%</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(col);
+            });
+        }
+
+        function updateGoalProgress(id, delta) {
+            const goal = state.goals.find(g => g.id === id);
+            if (!goal) return;
+            goal.progress = Math.max(0, Math.min(100, goal.progress + delta));
+            renderGoals();
+            saveState();
+        }
+
+        function addNewGoal() {
+            const cat = document.getElementById('new-goal-category').value;
+            const title = document.getElementById('new-goal-title').value.trim();
+            if (!title) return;
+            state.goals.push({ id: 'g_' + Date.now(), category: cat, title, progress: 10 });
+            document.getElementById('new-goal-title').value = '';
+            closeModal('modal-goal');
+            renderGoals();
+            saveState();
+            showToast('Goal added to your 2027 plan');
+        }
+
+        // Overview Metrics: Forest, Life Balance, Heatmap
+        function renderOverviewMetrics() {
+            // Forest Tree
+            const level = Math.floor(state.xp / 100) + 1;
+            const xpInLevel = state.xp % 100;
+            const stages = ['Seedling of Calm', 'Sapling of Slowness', 'Blooming Meadow', 'Serene Orchard', 'Ancient Sanctuary'];
+            document.getElementById('forest-level-badge').textContent = `Level ${level}`;
+            document.getElementById('forest-stage-name').textContent = stages[Math.min(stages.length - 1, level - 1)];
+            document.getElementById('forest-xp-progress').textContent = `${xpInLevel} / 100 XP to next level`;
+            document.getElementById('forest-total-xp').textContent = `${state.xp} XP`;
+            document.getElementById('forest-xp-bar').style.width = `${Math.max(8, xpInLevel)}%`;
+
+            const blossoms = document.querySelectorAll('#tree-blossoms circle');
+            blossoms.forEach((b, i) => {
+                b.style.opacity = i < Math.min(blossoms.length, level + 2) ? '1' : '0.18';
+            });
+
+            // Life Balance Ring Chart
+            const avgCat = (cat) => {
+                const items = state.goals.filter(g => g.category === cat);
+                if (!items.length) return 50;
+                return Math.round(items.reduce((a, b) => a + b.progress, 0) / items.length);
+            };
+            const health = avgCat('Health & body');
+            const mind = avgCat('Mind & Career');
+            const money = avgCat('Money');
+            const rest = Math.min(100, Math.round((state.sleepHours / 8) * 75));
+            const overall = Math.round((health + mind + money + rest) / 4);
+
+            document.getElementById('bal-health').textContent = `${health}%`;
+            document.getElementById('bal-mind').textContent = `${mind}%`;
+            document.getElementById('bal-money').textContent = `${money}%`;
+            document.getElementById('bal-rest').textContent = `${rest}%`;
+            document.getElementById('balance-avg-text').textContent = `${overall}%`;
+
+            const ringSvg = document.getElementById('balance-ring-svg');
+            const rings = [
+                { r: 50, color: '#6B9379', pct: health },
+                { r: 40, color: '#9E8EC0', pct: mind },
+                { r: 30, color: '#C98F7C', pct: money },
+                { r: 20, color: '#7AB3C8', pct: rest }
+            ];
+            ringSvg.innerHTML = rings.map(item => {
+                const circ = 2 * Math.PI * item.r;
+                const offset = circ * (1 - item.pct / 100);
+                return `
+                    <circle cx="60" cy="60" r="${item.r}" fill="none" stroke="#F0ECE6" stroke-width="7"/>
+                    <circle cx="60" cy="60" r="${item.r}" fill="none" stroke="${item.color}" stroke-width="7"
+                        stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" style="transition: stroke-dashoffset 0.6s ease"/>
+                `;
+            }).join('');
+
+            // 38-Week Heatmap
+            const hm = document.getElementById('heatmap-grid');
+            if (!hm.children.length) {
+                const shades = ['bg-lavender-100', 'bg-lavender-200', 'bg-lavender-300', 'bg-lavender-500'];
+                for (let i = 0; i < 38 * 7; i++) {
+                    const cell = document.createElement('div');
+                    // Deterministic cozy pattern
+                    const val = (i * 17 + (i % 7) * 5) % 10;
+                    const cls = val < 3 ? shades[0] : val < 6 ? shades[1] : val < 8 ? shades[2] : shades[3];
+                    cell.className = `w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-[3px] ${cls}`;
+                    cell.title = 'Consistent day';
+                    hm.appendChild(cell);
+                }
+            }
+        }
+
+        // Vision Board
+        function renderVisionBoard() {
+            const grid = document.getElementById('vision-grid');
+            grid.innerHTML = state.vision.map(v => `
+                <div class="break-inside-avoid rounded-3xl overflow-hidden border border-charcoal/5 shadow-sm ${v.bg || 'bg-cream'}">
+                    ${v.image ? `<img src="${v.image}" alt="Vision" class="w-full h-auto object-cover" onerror="this.style.display='none'">` : ''}
+                    <div class="p-5">
+                        <p class="font-serif text-base text-charcoal leading-relaxed">${v.text}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addVisionCard() {
+            const text = document.getElementById('new-vision-text').value.trim();
+            const image = document.getElementById('new-vision-image').value.trim();
+            if (!text && !image) return;
+            const bgs = ['bg-lavender-100', 'bg-sage-100', 'bg-rose-100', 'bg-cream'];
+            state.vision.unshift({
+                id: 'v_' + Date.now(),
+                text: text || 'A quiet 2027 moment',
+                image,
+                bg: bgs[Math.floor(Math.random() * bgs.length)]
+            });
+            document.getElementById('new-vision-text').value = '';
+            document.getElementById('new-vision-image').value = '';
+            closeModal('modal-vision');
+            renderVisionBoard();
+            saveState();
+            showToast('Pinned to your vision board');
+        }
+
+        // Initialize App
+        window.onload = function () {
+            initGreeting();
+            checkNewDay();
+            renderGardenAndHabits();
+            setSleepHours(sleepHours);
+            initSleepDialDrag();
+            renderWater();
+            renderJournal();
+            renderGoals();
+            renderVisionBoard();
+            renderOverviewMetrics();
+            // Also catch midnight while open, and reopening from the background
+            setInterval(checkNewDay, 30000);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNewDay(); });
+        };
+
+        // Offline support, and ask the browser not to clear saved entries
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    </script>
+</body>
+</html>
